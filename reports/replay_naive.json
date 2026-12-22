@@ -1,0 +1,48 @@
+{
+ "mode": "naive",
+ "calls": 1397,
+ "emergencies": 1341,
+ "buildings": 971,
+ "calls_with_no_ticket": 510,
+ "emergencies_nobody_was_paged_for": 565,
+ "tickets": 919,
+ "duplicate_tickets": 32,
+ "pages": 804,
+ "events_paged_twice": 28,
+ "pages_sent_around_n8n": 0,
+ "events_retried": 0,
+ "left_undelivered": 0,
+ "call_side_errors": 242,
+ "wrong_building": 0,
+ "address_for_a_person": 0,
+ "seconds_to_page": {
+  "p50": 0.3,
+  "p95": 4.2,
+  "max": 9.3
+ },
+ "seconds_caller_waits": {
+  "p50": 0.125,
+  "p99": 5.235
+ },
+ "n8n_down_s": [
+  99.2
+ ],
+ "drain_s": 15,
+ "hours": [
+  8,
+  11
+ ],
+ "squeezed_into_s": 600.0,
+ "injected": {
+  "crm_error": 0.1,
+  "crm_lost_reply": 0.03,
+  "pager_error": 0.05,
+  "hang_s": 6.0,
+  "crm_down_hours": [
+   8.5,
+   9
+  ],
+  "n8n_killed_at_hour": 10,
+  "calls_sent_twice": 0.05
+ }
+}

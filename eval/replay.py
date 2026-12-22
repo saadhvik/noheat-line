@@ -1,10 +1,11 @@
-"""Replay the worst day of last winter through both versions, with the same things breaking.
+"""Replay the worst morning of last winter through both versions, with the same things breaking.
 
     uv run python eval/replay.py naive
     uv run python eval/replay.py hardened
 
 Real: every complaint's time, address, problem and scope (HPD), and the hourly weather.
-Injected by this script: the outages below. The day is squeezed into a few minutes; waits are real seconds.
+Injected by this script: the outages below. The three busiest hours are squeezed into ten minutes; waits are real seconds.
+Squeezing the whole day into four minutes was 25 calls a second, which only tested this laptop.
 Clears the incident, report, outbox and fake.* tables first.
 """
 import asyncio
@@ -23,9 +24,10 @@ from noheat import address as A
 from noheat import db, tickets
 from noheat.triage import EMERGENCY, Facts, triage
 
-DAY_S = 240.0
+HOURS = (8, 11)
+RUN_S = 600.0
 FAULTS = {"crm_error": 0.10, "crm_lost_reply": 0.03, "pager_error": 0.05, "hang_s": 6.0}
-CRM_DOWN = (8, 9)  # hours of the day
+CRM_DOWN = (8.5, 9)  # hours of the day
 N8N_KILLED_AT = 10
 SENT_TWICE = 0.05
 PROBLEM = {"NO HEAT": "no_heat", "NO HOT WATER": "no_hot_water", "NO HEAT AND NO HOT WATER": "both"}
@@ -38,7 +40,8 @@ def load(pool):
     with pool.connection() as c:
         rows = c.execute("""select complaint_id, min(received), min(building_id), min(house), min(street), min(borough),
               min(apartment), bool_or(minor='ENTIRE BUILDING'), array_agg(distinct code)
-            from complaint where received::date='2026-02-08' group by 1 order by 2""").fetchall()
+            from complaint where received >= '2026-02-08'::timestamp + make_interval(hours => %s)
+              and received < '2026-02-08'::timestamp + make_interval(hours => %s) group by 1 order by 2""", HOURS).fetchall()
     calls = []
     for cid, at, bid, house, street, boro, apt, whole, codes in rows:
         kinds = {PROBLEM[c] for c in codes}
@@ -49,12 +52,12 @@ def load(pool):
 
 
 def when(at: datetime) -> float:
-    return (at.hour * 3600 + at.minute * 60 + at.second) / 86400 * DAY_S
+    return (at.hour + at.minute / 60 + at.second / 3600 - HOURS[0]) / (HOURS[1] - HOURS[0]) * RUN_S
 
 
 async def chaos(start: float, log: list) -> None:
     async def until(hour):
-        await asyncio.sleep(max(0, start + hour / 24 * DAY_S - time.monotonic()))
+        await asyncio.sleep(max(0, start + (hour - HOURS[0]) / (HOURS[1] - HOURS[0]) * RUN_S - time.monotonic()))
     async with httpx.AsyncClient() as c:
         await until(CRM_DOWN[0])
         await c.post(f"{SERVICES}/faults", json={"crm_down": True})
@@ -173,7 +176,7 @@ async def main(mode: str) -> None:
            "left_undelivered": backlog, "call_side_errors": failed, "wrong_building": wrong, "address_for_a_person": unchecked,
            "seconds_to_page": {"p50": round(st.median(delay), 1), "p95": round(delay[int(.95 * len(delay))], 1), "max": round(delay[-1], 1)},
            "seconds_caller_waits": {"p50": round(st.median(waits), 3), "p99": round(waits[int(.99 * len(waits))], 3)},
-           "n8n_down_s": down, "drain_s": round(drain), "day_squeezed_into_s": DAY_S,
+           "n8n_down_s": down, "drain_s": round(drain), "hours": HOURS, "squeezed_into_s": RUN_S,
            "injected": {**FAULTS, "crm_down_hours": CRM_DOWN, "n8n_killed_at_hour": N8N_KILLED_AT, "calls_sent_twice": SENT_TWICE}}
     await client.post(f"{SERVICES}/faults", json=dict.fromkeys(("crm_error", "crm_lost_reply", "pager_error"), 0.0) | {"crm_down": False})
     Path(f"reports/replay_{mode}.json").write_text(json.dumps(out, indent=1))

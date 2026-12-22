@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NoHeat Line</title>
+<style>
+:root{--bg:#f4f6f8;--ink:#14202b;--soft:#566473;--line:#d3dae1;--card:#fff;--act:#b3361b;--act-ink:#fff;--focus:#1257a8}
+@media(prefers-color-scheme:dark){:root{--bg:#10171e;--ink:#e9eef3;--soft:#a3b0bd;--line:#2c3945;--card:#18222c;--act:#ef7a5c;--act-ink:#1c0b06;--focus:#8cc0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:1040px;margin:auto;padding:40px 20px 60px}
+h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:1.05rem;margin:0 0 12px}
+p{margin:0 0 12px;max-width:62ch}.soft{color:var(--soft)}
+button{font:600 1.05rem/1 inherit;font-family:inherit;min-height:52px;padding:0 26px;border:0;border-radius:8px;background:var(--act);color:var(--act-ink);cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:24px 0 32px}
+.cols{display:grid;grid-template-columns:3fr 2fr;gap:24px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px;min-height:220px;min-width:0}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:12px}li b{display:block;font-size:.85rem;color:var(--soft);font-weight:600}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 16px}dt{color:var(--soft)}dd{margin:0;overflow-wrap:anywhere}
+</style>
+<main>
+  <h1>No heat? Tell the agent.</h1>
+  <p class="soft">A test line for New York City heat and hot water calls. It checks your address against the city's building register, decides how urgent it is, and opens a ticket. Nobody is really dispatched. In a real emergency call 911.</p>
+  <div class="bar"><button id="go">Start the call</button><span id="state" role="status" class="soft">Uses your microphone.</span></div>
+  <div class="cols">
+    <section aria-labelledby="t1"><h2 id="t1">What was said</h2><ol id="talk" aria-live="polite"><li class="soft">Try: "I have no heat at 953 Aldus Street in the Bronx."</li></ol></section>
+    <section aria-labelledby="t2"><h2 id="t2">Ticket</h2><div id="ticket" aria-live="polite" class="soft">Appears here when the call ends.</div></section>
+  </div>
+</main>
+<script type="module">
+import {Room,RoomEvent} from "https://cdn.jsdelivr.net/npm/livekit-client@2/+esm";
+const $=id=>document.getElementById(id),say=t=>$("state").textContent=t;
+let room=null,first=true;
+const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
+function line(who,text,id){
+  if(first){$("talk").textContent="";$("talk").classList.remove("soft");first=false}
+  let li=id&&document.querySelector(`[data-id="${CSS.escape(id)}"]`);
+  if(!li){li=document.createElement("li");if(id)li.dataset.id=id;$("talk").append(li)}
+  li.replaceChildren(el("b",who),document.createTextNode(text));
+}
+async function start(){
+  $("go").disabled=true;say("Connecting…");
+  first=true;$("ticket").textContent="Appears here when the call ends.";
+  try{
+    const c=await(await fetch("/call",{method:"POST"})).json();
+    room=new Room();
+    room.on(RoomEvent.TrackSubscribed,t=>{if(t.kind==="audio")document.body.append(t.attach())});
+    room.on(RoomEvent.Disconnected,()=>ended(c.room));
+    room.registerTextStreamHandler("lk.transcription",async(r,p)=>{
+      const id=r.info.attributes?.["lk.segment_id"]||r.info.id;let s="";
+      for await(const part of r){s+=part;line(p.identity==="caller"?"You":"Agent",s,id)}
+    });
+    await room.connect(c.url,c.token);
+    await room.localParticipant.setMicrophoneEnabled(true);
+    say("On the call. Speak normally.");$("go").textContent="Hang up";$("go").disabled=false;
+  }catch(e){
+    say(e.name==="NotAllowedError"?"The microphone is blocked. Allow it for this page, then try again.":"Could not connect. Check that the agent is running, then try again.");
+    const r=room;room=null;r?.removeAllListeners();r?.disconnect();$("go").disabled=false;$("go").textContent="Start the call";
+  }
+}
+async function ended(id){
+  room=null;document.querySelectorAll("audio").forEach(a=>a.remove());
+  $("go").textContent="Start another call";$("go").disabled=false;say("Call ended.");
+  for(let i=0;i<20&&!room;i++){
+    const {ticket:t}=await(await fetch("/call/"+id)).json();
+    if(t){show(t);if(t.delivery==="sent")return}
+    await new Promise(r=>setTimeout(r,1000));
+  }
+  if(!room&&$("ticket").childElementCount===0)$("ticket").textContent="No ticket. The agent didn't get a problem or an address.";
+}
+function show(t){
+  const d=document.createElement("dl"),add=(k,v)=>d.append(el("dt",k),el("dd",v));
+  add("Number",t.id);add("Urgency",t.level);add("Why",t.reasons.join("; "));
+  add("Address",t.address+(t.address_checked?"":" (needs a person to check)"));
+  if(t.apartment)add("Apartment",t.apartment);
+  if(t.address_checked){add("Reports",t.calls===1?"First one for this building":`${t.calls} for this building`);add("City record",`${t.open_violations} open heat or hot water violations`)}
+  if(t.partial)add("Note","Saved from an unfinished call");
+  add("Dispatch",t.delivery==="sent"?`Delivered, try ${t.tries}`:"Saved, still being delivered");
+  $("ticket").classList.remove("soft");$("ticket").replaceChildren(d);
+}
+$("go").onclick=()=>room?room.disconnect():start();
+</script>
+</html>
