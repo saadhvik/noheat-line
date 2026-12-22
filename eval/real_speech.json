@@ -1,0 +1,123 @@
+{
+ "note": "Real tenants speaking at public NYC Council hearings (citymeetings.nyc). Times are seconds into the video. Expected values were labelled by hand from the published transcript. null means the caller did not say it.",
+ "cases": [
+  {
+   "id": "address-and-hot-water",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 9804.01,
+   "end": 9825.26,
+   "expect": {
+    "problem": "no_hot_water",
+    "scope": "building",
+    "house": "000",
+    "street": "wortman",
+    "vulnerable": null
+   }
+  },
+  {
+   "id": "after-surgery",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 10171.425,
+   "end": 10180.47,
+   "expect": {
+    "problem": "no_hot_water",
+    "vulnerable": true
+   }
+  },
+  {
+   "id": "not-dependable",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 10129.2,
+   "end": 10136.88,
+   "expect": {
+    "problem": "both"
+   }
+  },
+  {
+   "id": "too-hot-when-on",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 10281.61,
+   "end": 10286.25,
+   "expect": {
+    "problem": null
+   }
+  },
+  {
+   "id": "cold-bath",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 10148.645,
+   "end": 10155.29,
+   "expect": {
+    "problem": "no_hot_water"
+   }
+  },
+  {
+   "id": "three-days-without-it",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 10211.095,
+   "end": 10214.13,
+   "expect": {
+    "problem": null
+   }
+  },
+  {
+   "id": "weekend-cancer-patient",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-10-31-0100-pm-committee-on-public-housing/",
+   "video": "https://stream.mux.com/00Rbvd3jt02WdQ00Y02pXpyp00zNUw029IMTVVSrthJ8sN4dM.m3u8",
+   "start": 10867.634,
+   "end": 10889.99,
+   "expect": {
+    "problem": "no_heat",
+    "vulnerable": true
+   }
+  },
+  {
+   "id": "not-no-heat",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 9147.3,
+   "end": 9150.9,
+   "expect": {
+    "problem": null
+   }
+  },
+  {
+   "id": "goes-off-saturdays",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2024-12-16-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/eUqq2ITpi61ehFBuJHZTTGrFT8nqMmru01VFnt00021W8I.m3u8",
+   "start": 9111.845,
+   "end": 9127.6,
+   "expect": {
+    "problem": "no_heat"
+   }
+  },
+  {
+   "id": "seniors-not-turned-on",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2025-02-26-1000-am-committee-on-public-housing/",
+   "video": "https://stream.mux.com/BysWWTZLCi1V2ZJTTPsnhNrKrfvqB8lHllM2EspfsRY.m3u8",
+   "start": 1279.935,
+   "end": 1292.01,
+   "expect": {
+    "problem": "no_heat",
+    "vulnerable": true
+   }
+  },
+  {
+   "id": "inadequate-and-co",
+   "meeting": "https://citymeetings.nyc/meetings/new-york-city-council/2025-03-25-1000-am-committee-on-housing-and-buildings/",
+   "video": "https://stream.mux.com/tC7EWVOppaZ401pM8wCTYPlNuc5PgyiaaLiZJLArUDjs.m3u8",
+   "start": 20499.227,
+   "end": 20515.16,
+   "expect": {
+    "problem": "both",
+    "hazard": true
+   }
+  }
+ ]
+}

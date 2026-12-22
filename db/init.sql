@@ -1,8 +1,10 @@
 create extension if not exists pg_trgm;
+create extension if not exists fuzzystrmatch;
 create table building(building_id bigint primary key, borough text not null, house_lo text not null, house_hi text not null, street text not null, zip text, bbl text);
 create table street(borough text not null, street text not null, primary key(borough, street));
 create index on street using gin (street gin_trgm_ops);
 create index on building(borough, street);
+create index building_street on building(street);
 create table heat_violation(violation_id bigint primary key, building_id bigint not null, class text, issued date, description text);
 create index on heat_violation(building_id);
 create table complaint(problem_id bigint primary key, complaint_id bigint, received timestamp not null, building_id bigint not null, borough text, house text, street text, zip text, apartment text, minor text, code text, duplicate boolean);

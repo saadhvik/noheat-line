@@ -54,3 +54,26 @@ def test_number_streets_do_not_blur(conn):
 @pytest.mark.parametrize("h,s", [("", "Aldus"), ("abc", "Aldus"), ("953", ""), ("999999", "Aldus Street")])
 def test_nonsense(conn, h, s):
     assert A.match(conn, h, s).status == "none"
+
+
+@pytest.mark.parametrize("heard", ["Wartman", "Wardman", "Wortman"])
+def test_misheard_street_still_finds_the_building(conn, heard):
+    m = A.match(conn, "724", heard)
+    assert m.status == "one" and m.candidates[0].street == "WORTMAN AVENUE"
+
+
+def test_unknown_street_is_not_forced(conn):
+    assert A.match(conn, "724", "Zebra").status == "none"
+
+
+@pytest.mark.parametrize("house,street,boro,lo", [
+    ("536A", "Monroe Street", "BROOKLYN", "536A"), ("132", "New York Avenue", "BROOKLYN", "132"),
+    ("615 1/2", "Hudson Street", "MANHATTAN", "615 1/2")])
+def test_the_exact_building_wins(conn, house, street, boro, lo):
+    m = A.match(conn, house, street, boro)
+    assert conn.execute("select house_lo from building where building_id=%s", (m.candidates[0].id,)).fetchone()[0] == lo
+
+
+@pytest.mark.parametrize("house,street", [("222", "East 14 Street"), ("1060", "Amsterdam Avenue"), ("51", "East 82 Street")])
+def test_unregistered_address_is_not_swapped_for_another(conn, house, street):
+    assert A.match(conn, house, street, "MANHATTAN").status == "none"
