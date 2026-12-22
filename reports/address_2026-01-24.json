@@ -7,31 +7,31 @@
    "tried": 2890,
    "right": 2881,
    "not found": 9,
-   "p50_ms": 23,
-   "p99_ms": 119
+   "p50_ms": 8,
+   "p99_ms": 29
   },
   "not in register": {
    "tried": 155,
    "not found": 154,
    "WRONG": 1,
-   "p50_ms": 27,
-   "p99_ms": 114
+   "p50_ms": 8,
+   "p99_ms": 24
   },
   "no borough": {
    "tried": 2890,
    "right": 2848,
    "not found": 9,
    "asks, right one offered=True": 33,
-   "p50_ms": 21,
-   "p99_ms": 111
+   "p50_ms": 8,
+   "p99_ms": 35
   },
   "no Street/Avenue": {
    "tried": 600,
    "right": 589,
    "not found": 2,
    "asks, right one offered=True": 9,
-   "p50_ms": 27,
-   "p99_ms": 121
+   "p50_ms": 15,
+   "p99_ms": 43
   }
  }
 }

@@ -66,6 +66,9 @@ class Claude:
 _STREET = (r"(?:street|st|avenue|ave|road|rd|boulevard|blvd|place|pl|drive|dr|court|ct|parkway|pkwy|terrace|lane|ln|"
            r"concourse|broadway|square|plaza)")
 _ADDRESS = re.compile(rf"\b(\d+(?:-\d+)?[a-z]?)\s+((?:[\w'.]+\s+){{0,4}}?{_STREET})\b", re.IGNORECASE)
+# "I'm a tenant at 724 Wortman": nobody says "Avenue" about their own street
+_SHORT = re.compile(r"\b(?:at|address is|address|live on|live in|from)[\s,:]+(\d{1,5}(?:-\d{2,3})?[A-Za-z]?)[\s,-]+"
+                    r"(?!(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day|Degrees)((?:(?:East|West|North|South|Saint|St\.?|Fort|Grand|New|De|La|Van)\s+)?[A-Z][a-z']+)")
 _OUT = r"(?:no|not? (?:have|got|had|get|getting)(?: any)?|without(?: any| no)?|don'?t have(?: any| the)?|haven'?t had(?: any)?|lost(?: the| our| my)?)"
 
 
@@ -80,6 +83,8 @@ def rules(question: str, text: str) -> dict:
     out = dict.fromkeys(SCHEMA["properties"])
     if m := _ADDRESS.search(text):
         out["house"], out["street"] = m[1], m[2]
+    elif m := _SHORT.search(text):
+        out["house"], out["street"] = m[1], m[2]  # the register decides if it is real
     out["borough"] = borough_in(text)
     if m := re.search(r"\b(?:apartment|apt\.?|unit)\s*(?:number\s*)?#?([0-9]*[a-z]?[0-9]*)\b", low):
         out["apartment"] = m[1].upper() or None
@@ -122,13 +127,29 @@ def grounded(facts: dict, text: str, question: str = "") -> dict:
                                  if not re.fullmatch(_STREET, w)):
         out["street"] = None
     out["borough"] = borough_in(text)  # exact words only
-    if not re.search(r"right\?|yes or no|medical", question.lower()):
-        out["yes"] = None  # nobody asked a yes/no question, so there is no answer to record
+    out["yes"] = None  # rules only: the model read "it doesn't come back on" as a "no"
     if out["problem"] not in PROBLEMS or not re.search(r"heat|hot|water|cold|freez|boiler|radiator|both", low):
         out["problem"] = None
     if out["vulnerable"] is False and "medical" not in question:
         out["vulnerable"] = None  # silence is not a no; the agent must still ask
     return out
+
+
+def answered(question: str, facts: dict) -> bool:
+    """Did the plain rules already find what the agent asked for?"""
+    q = question.lower()
+    if "going on" in q:
+        need = ["house"]  # a found address gets read back next, whatever else is missing
+    elif "right?" in q or "yes or no" in q:
+        need = ["yes"]
+    elif "medical" in q:
+        return facts["vulnerable"] is not None or facts["yes"] is not None
+    elif "thermometer" in q:
+        return facts["indoor_f"] is not None or facts["yes"] is False
+    else:
+        need = [k for word, k in (("address", "house"), ("the heat, the", "problem"), ("whole building", "scope"),
+                                  ("apartment number", "apartment")) if word in q][:1] or ["yes", "house"]
+    return all(facts[k] is not None for k in need)
 
 
 class Extractor:
@@ -137,8 +158,8 @@ class Extractor:
 
     def __call__(self, question: str, text: str) -> dict:
         base, start, error = rules(question, text), time.perf_counter(), None
-        if self.model is None or (len(text.split()) <= 4 and any(v is not None for v in base.values())):
-            return base  # "yes" or "apartment 4B" needs no model
+        if self.model is None or answered(question, base):
+            return base  # a model call the caller would only wait for
         try:
             got = self.model(question, text)
             got = grounded(got, text, question)

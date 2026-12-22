@@ -166,7 +166,12 @@ async def main(mode: str) -> None:
         via = c.execute("select count(*) from fake.page where body->>'via'='bypass'").fetchone()[0]
         retried = c.execute("select count(*) from outbox where attempts>1").fetchone()[0]
     urgent = [x for x in calls if x["d"].level <= EMERGENCY]
-    delay = sorted(max(0, float(pages[where[x["id"]]]) - sent[x["id"]]) for x in urgent if where.get(x["id"]) in pages)
+    # One wait per page owed. A neighbour who calls after the page went out would count as zero and flatter this.
+    first = {}
+    for x in urgent:
+        k = where.get(x["id"])
+        first[k] = min(first.get(k, float("inf")), sent[x["id"]])
+    delay = sorted(max(0, float(pages[k]) - t) for k, t in first.items() if k in pages)
     waits.sort()
     out = {"mode": mode, "calls": len(calls), "emergencies": len(urgent), "buildings": len({x["truth"] for x in calls}),
            "calls_with_no_ticket": sum(where.get(x["id"]) not in crm for x in calls),
@@ -181,6 +186,8 @@ async def main(mode: str) -> None:
     await client.post(f"{SERVICES}/faults", json=dict.fromkeys(("crm_error", "crm_lost_reply", "pager_error"), 0.0) | {"crm_down": False})
     Path(f"reports/replay_{mode}.json").write_text(json.dumps(out, indent=1))
     print(json.dumps(out, indent=1))
+    with pool.connection() as c:  # nobody answers these pages; left open they would re-page for half an hour
+        c.execute("update incident set closed_at=now() where closed_at is null")
 
 
 if __name__ == "__main__":

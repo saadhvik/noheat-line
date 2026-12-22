@@ -157,3 +157,39 @@ def test_people_do_not_say_vulnerable(said):
 
 def test_a_no_nobody_said_is_dropped():
     assert llm.grounded({"yes": False}, "it's freezing", D.GREETING)["yes"] is None
+    x = llm.Extractor(lambda q, t: {"yes": False, "problem": "no_hot_water"})
+    assert x("I have 724 Wortman Avenue. Is that right?", "It doesn't shut off, it doesn't go back on")["yes"] is None
+
+
+@pytest.mark.parametrize("said,want", [
+    ("So I'm a tenant at 724-Wortman.", ("724", "Wortman")), ("a tenant at 724, Wortman, And my", ("724", "Wortman")),
+    ("I live at 26-09 Jackson", ("26-09", "Jackson")), ("we lost heat at 9 Monday night", (None, None)),
+    ("it came back at 9:30 AM", (None, None))])
+def test_address_without_avenue(said, want):
+    got = llm.rules("", said)
+    assert (got["house"], got["street"]) == want
+
+
+def test_model_is_skipped_when_the_rules_have_the_answer():
+    calls = []
+    x = llm.Extractor(lambda q, t: calls.append(t) or {})
+    x(D.GREETING, "no heat at 953 Aldus Street")
+    x(D.ASK["scope"], "the whole building")
+    x("I have 953 Aldus Street, Bronx. Is that right?", "yes")
+    x(D.ASK["apartment"], "apartment 4B")
+    assert calls == []
+    x(D.ASK["scope"], "well my neighbour upstairs, she's fine")
+    x(D.GREETING, "my place is freezing")
+    assert calls[-1] == "my place is freezing"
+
+
+def test_talking_over_the_read_back_keeps_the_address(call):
+    """The words are from a live call that played a real tenant's recording."""
+    assert call.hear("So I'm a tenant at 724, Wartman.").text == "I have 724 Wortman Avenue, Brooklyn. Is that right?"
+    call.extract = lambda q, t: llm.rules(q, t) | {"house": "724"}
+    r = call.hear("everyone in 724 building has been complaining about the water, the hot water")
+    assert r.text == "Sorry, is it 724 Wortman Avenue, Brooklyn? Yes or no."
+    call.hang_up()
+    s = call.log[0]
+    assert s.partial and s.address == "724 Wortman Avenue, Brooklyn" and s.building is None
+    assert (s.facts.problem, s.facts.scope) == ("no_hot_water", "building")

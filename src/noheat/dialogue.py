@@ -90,7 +90,8 @@ class Call:
             if got["yes"]:
                 self.confirmed = True
                 return None
-            if got["yes"] is None and not got["house"]:
+            # Callers talk over the question and repeat their own number. Only a "no" or a new number starts over.
+            if got["yes"] is None and got["house"] in (None, self.building.house):
                 if self._again("confirm"):
                     return self._say("confirm", f"Sorry, is it {self.building.say()}? Yes or no.")
                 self.unverified = True

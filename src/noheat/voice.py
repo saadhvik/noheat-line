@@ -64,7 +64,17 @@ def prewarm(proc: JobProcess) -> None:
     proc.userdata["extract"] = extract
 
 
-server = AgentServer(setup_fnc=prewarm, initialize_process_timeout=90)
+MAX_CALLS = int(os.environ.get("NOHEAT_MAX_CALLS", "4"))
+
+
+def lines_in_use(worker: AgentServer) -> float:
+    """LiveKit's default is the machine's CPU use, so a busy computer silently refuses callers."""
+    return min(1.0, len(worker.active_jobs) / MAX_CALLS)
+
+
+# one warm process: the first caller must not wait for the speech models to load
+server = AgentServer(setup_fnc=prewarm, initialize_process_timeout=120, num_idle_processes=1, load_fnc=lines_in_use,
+                     load_threshold=0.99)
 
 
 @server.rtc_session()
@@ -76,7 +86,10 @@ async def answer(ctx: JobContext) -> None:
         await asyncio.to_thread(call.hang_up)
 
     ctx.add_shutdown_callback(lost)
-    session = AgentSession(vad=u["vad"], stt=u["stt"], tts=u["tts"], user_away_timeout=None)
+    session = AgentSession(vad=u["vad"], stt=u["stt"], tts=u["tts"], user_away_timeout=None,
+                           # LiveKit's defaults call its cloud to judge interruptions; keep callers' audio here
+                           turn_handling={"turn_detection": "vad", "interruption": {"mode": "vad"},
+                                          "endpointing": {"min_delay": 0.4}})
     session.on("close", lambda _: ctx.shutdown("call ended"))
     await session.start(Line(call, lambda: ctx.shutdown("call finished")), room=ctx.room)
 

@@ -1,0 +1,276 @@
+{
+ "whisper": "small.en",
+ "clips": 11,
+ "stt_ms": [
+  4183,
+  1765,
+  1898,
+  1873,
+  1892,
+  2831,
+  3945,
+  1834,
+  2102,
+  1870,
+  3640
+ ],
+ "stt_ms_per_audio_s": [
+  190,
+  180,
+  224,
+  344,
+  254,
+  742,
+  170,
+  417,
+  127,
+  145,
+  218
+ ],
+ "runs": {
+  "rules": {
+   "facts_right": 17,
+   "facts": 19,
+   "clips_all_right": 9,
+   "median_model_ms": 0,
+   "median_ms": 0,
+   "errors": [],
+   "rows": [
+    {
+     "id": "address-and-hot-water",
+     "ok": {
+      "problem": true,
+      "scope": true,
+      "house": true,
+      "street": false,
+      "vulnerable": true
+     },
+     "got": {
+      "house": "000",
+      "street": "Wartman",
+      "problem": "no_hot_water",
+      "scope": "building"
+     }
+    },
+    {
+     "id": "after-surgery",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "not-dependable",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "both"
+     }
+    },
+    {
+     "id": "too-hot-when-on",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "cold-bath",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "no_hot_water"
+     }
+    },
+    {
+     "id": "three-days-without-it",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "weekend-cancer-patient",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_heat",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "not-no-heat",
+     "ok": {
+      "problem": false
+     },
+     "got": {
+      "problem": "no_heat"
+     }
+    },
+    {
+     "id": "goes-off-saturdays",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "no_heat"
+     }
+    },
+    {
+     "id": "seniors-not-turned-on",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_heat",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "inadequate-and-co",
+     "ok": {
+      "problem": true,
+      "hazard": true
+     },
+     "got": {
+      "problem": "both"
+     }
+    }
+   ]
+  },
+  "qwen3:4b": {
+   "facts_right": 17,
+   "facts": 19,
+   "clips_all_right": 9,
+   "median_model_ms": 3649,
+   "median_ms": 3565.5,
+   "errors": [],
+   "rows": [
+    {
+     "id": "address-and-hot-water",
+     "ok": {
+      "problem": true,
+      "scope": true,
+      "house": true,
+      "street": false,
+      "vulnerable": true
+     },
+     "got": {
+      "house": "000",
+      "street": "Wartman",
+      "problem": "no_hot_water",
+      "scope": "building"
+     }
+    },
+    {
+     "id": "after-surgery",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "not-dependable",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "both"
+     }
+    },
+    {
+     "id": "too-hot-when-on",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "cold-bath",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "scope": "apartment"
+     }
+    },
+    {
+     "id": "three-days-without-it",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "scope": "apartment"
+     }
+    },
+    {
+     "id": "weekend-cancer-patient",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "street": "street name not provided",
+      "problem": "no_heat",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "not-no-heat",
+     "ok": {
+      "problem": false
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "scope": "apartment"
+     }
+    },
+    {
+     "id": "goes-off-saturdays",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "no_heat"
+     }
+    },
+    {
+     "id": "seniors-not-turned-on",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_heat",
+      "scope": "apartment",
+      "vulnerable": true
+     }
+    },
+    {
+     "id": "inadequate-and-co",
+     "ok": {
+      "problem": true,
+      "hazard": true
+     },
+     "got": {
+      "problem": "both"
+     }
+    }
+   ]
+  }
+ }
+}

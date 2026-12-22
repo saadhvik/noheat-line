@@ -86,15 +86,16 @@ def escalate(conn, after_s: float, limit: int = 3) -> int:
         return len(rows)
 
 
-def claim(conn, n: int) -> list[tuple[int, int, int, dict]]:
+def claim(conn, n: int, oldest: bool = False) -> list[tuple[int, int, int, dict]]:
     """Lease events. If this worker dies, the lease runs out and another worker takes them."""
     with conn.transaction():
         return conn.execute("""update outbox set attempts=attempts+1, next_at=now()+make_interval(secs => %s)
             where id in (select id from outbox o where status='pending' and next_at<=now()
                          and not exists (select 1 from outbox e where e.incident_id=o.incident_id
                                          and e.status='pending' and e.id<o.id)  -- oldest first per incident
-                         order by (payload->>'level')::int, id limit %s for update skip locked)
-            returning id, attempts, incident_id, payload""", (LEASE_S, n)).fetchall()
+                         order by case when %s then 0 else (payload->>'level')::int end, id
+                         limit %s for update skip locked)
+            returning id, attempts, incident_id, payload""", (LEASE_S, oldest, n)).fetchall()
 
 
 class Worker:
@@ -147,15 +148,17 @@ class Worker:
             except TimeoutError:
                 pass
 
-    async def _drain(self) -> None:
+    async def _drain(self, oldest: bool = False) -> None:
         """One of `parallel` independent senders. A batch would wait for its slowest ticket."""
-        while not self.stop.is_set() and (rows := await asyncio.to_thread(self._db, claim, 1)):
+        while not self.stop.is_set() and (rows := await asyncio.to_thread(self._db, claim, 1, oldest)):
             await self._deliver(rows[0])
 
     async def run(self) -> None:
         async with asyncio.TaskGroup() as g:
-            for _ in range(self.parallel):
-                g.create_task(self._every(0.25, self._drain))
+            for i in range(self.parallel):
+                # Most senders take the worst first. One takes the oldest, or a wave of pages starves the rest.
+                oldest = i == 0 and self.parallel > 1
+                g.create_task(self._every(0.25, lambda oldest=oldest: self._drain(oldest)))
             g.create_task(self._every(min(2.0, self.bypass_after_s / 4), self._bypass))
             g.create_task(self._every(min(10.0, self.escalate_after_s / 4), lambda: asyncio.to_thread(
                 self._db, escalate, self.escalate_after_s)))
@@ -181,3 +184,13 @@ def _overdue(conn, after_s: float) -> list:
 def _bypassed(conn, oid: int, incident: int) -> None:
     conn.execute("update outbox set payload=payload || '{\"paged\": true}' where id=%s", (oid,))
     conn.execute("update incident set dispatched_at=coalesce(dispatched_at, now()) where id=%s", (incident,))
+
+
+if __name__ == "__main__":  # python -m noheat.tickets
+    import os
+
+    from . import db
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    asyncio.run(Worker(db.pool(8), os.environ.get("NOHEAT_WEBHOOK", "http://127.0.0.1:5678/webhook/noheat"),
+                       os.environ.get("NOHEAT_PAGER", "http://127.0.0.1:8091"), parallel=4).run())

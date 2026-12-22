@@ -18,7 +18,7 @@ RATE = 16000
 
 
 async def main(clip: str) -> None:
-    room_name = f"noheat-{uuid.uuid4().hex[:8]}"
+    room_name = f"noheat-{uuid.uuid4().hex}"
     token = (api.AccessToken("devkey", "secret").with_identity("caller")
              .with_grants(api.VideoGrants(room_join=True, room=room_name)).to_jwt())
     room, heard, first_audio, speech_end = rtc.Room(), [], [], [0.0]

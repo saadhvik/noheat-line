@@ -1,0 +1,126 @@
+# NoHeat Line
+
+A phone agent for New York City "no heat" calls. It talks to the tenant, checks the address against the city's building register, decides how urgent the call is, opens one ticket per building, and pages someone. It keeps working when the ticket system, the pager or n8n fails.
+
+Built with LiveKit, n8n, Claude or a local model, Python and Postgres.
+
+**Why this problem.** In October and November 2026 New Yorkers filed 65,089 heat and hot water complaints with 311. 61% came in outside 9 to 5. On February 8, 2026 alone there were 6,118.
+
+## What is real and what is not
+
+| Real | Not real |
+|---|---|
+| 187,122 registered buildings and 52,403 open heat and hot water violations, from NYC Open Data | The ticket system and pager are small stand-ins I wrote. Nobody is dispatched. |
+| Every replayed complaint: its address, time and type | They were not phone calls. 311 does not publish recordings, so the replay starts after the talking. |
+| 11 clips of real tenants speaking at public City Council hearings | They were speaking at a hearing, not to this agent. |
+| | There are no customers. The outages are ones I caused on purpose. |
+
+No names or audio are stored in this repo, only links to the public hearings and labels.
+
+## Results
+
+**The storm.** The three busiest hours of February 8 (1,397 complaints, 971 buildings) squeezed into 10 minutes. During that time the ticket system went down for a while, 10% of its replies failed, and n8n was killed.
+
+| | Simple n8n workflow | This project |
+|---|---|---|
+| Calls that never got a ticket | 510 | 0 |
+| Emergencies nobody was paged for | 565 of 1,341 | 0 |
+| Duplicate tickets | 32 | 0 |
+| Wait from call to page, typical / 95th percentile / worst | 0.3 / 4.2 / 9.3 s, counting only pages that were sent | 0.1 / 16.4 / 21.0 s, counting every emergency |
+| Calls sent to the wrong building | not checked | 2 |
+
+168 of the 942 pages went out through the backup route that skips n8n.
+
+The two runs were not identical. n8n took 99 seconds to come back in the simple run and 35 in this one, so do not compare the page times closely. An earlier run of this project had a 99 second outage: it also lost, missed and duplicated nothing, with page waits of 5.5 / 17.1 / 19.6 s.
+
+**Addresses.** Tuned on February 8, then scored once on January 24, which I had not looked at.
+
+| January 24, 2026 | Result |
+|---|---|
+| Registered buildings matched correctly | 2,881 of 2,890 |
+| Matched to the wrong building | 0 (the other 9 were "not found") |
+| Unregistered buildings correctly reported as not found | 154 of 155 |
+
+**Real voices.** 11 clips with 19 facts to catch, passed through a simulated phone line. With the `small.en` speech model the plain rules caught 17. Adding the local model also gave 17, so on these clips the model has not earned its place yet. I fixed bugs using these same clips, so expect worse on new voices.
+
+**Live call.** One tenant's recording was played into a live LiveKit call. The agent found the right building, and when the caller hung up mid-call it still saved an urgent ticket with the right address. It took 10 to 20 seconds to answer, on a busy laptop with no graphics card and the smaller `base.en` speech model. That is far too slow for a real line.
+
+**Not measured:** Claude. The code path exists and is tested with fake replies, but it has never called the real API, so there is no accuracy or cost per call to report.
+
+## How it works
+
+```mermaid
+flowchart LR
+  T[Tenant] --> L[LiveKit agent]
+  L --> X[Model picks out facts]
+  X --> R[Plain rules decide urgency]
+  B[(City building register)] --> R
+  R --> P[(Postgres: ticket + outbox)]
+  P --> W[Senders with retries] --> N[n8n] --> C[Ticket system]
+  N --> G[Pager]
+  W -. n8n is slow or down .-> G
+```
+
+- **The model never decides anything.** It only fills in a form, and its answers are checked against what the caller said. Urgency comes from [fixed rules](src/noheat/triage.py) based on the city's heat law.
+- **Gas, smoke or carbon monoxide ends the call at once** and tells the caller to leave and call 911.
+- **A ticket is saved before anything is sent.** The call and its outgoing message are written together, so a crash cannot lose one of them.
+- **Repeats are safe.** Every message carries a key, so a retry never makes a second ticket or a second page.
+- **Hanging up early still counts.** Whatever was said is saved and marked for a person to check.
+
+[What broke](docs/what-broke.md) lists the 12 things that went wrong while building this, and what is still wrong.
+
+## Run it
+
+You need Docker, [uv](https://docs.astral.sh/uv/) and about 8 GB of free memory.
+
+```bash
+docker compose up -d
+uv sync
+uv run python -m noheat.ingest --day 2026-02-08        # downloads NYC Open Data
+uv run python -m piper.download_voices --download-dir data/voices en_US-lessac-medium
+```
+
+Open http://localhost:5678 and create the local n8n owner account, then load the workflows:
+
+```bash
+for f in errors hardened naive; do docker compose exec n8n n8n import:workflow --input=/workflows/$f.json; done
+for id in noheatErrors0001 noheatHardened01 noheatNaive00001; do docker compose exec n8n n8n publish:workflow --id=$id; done
+docker compose restart n8n
+```
+
+Start these in four terminals, then open http://localhost:8092 and allow the microphone:
+
+```bash
+uv run uvicorn noheat.services:app --port 8091         # stand-in ticket system and pager
+uv run python -m noheat.tickets                        # sends tickets
+uv run python -m noheat.voice dev                      # the agent
+uv run uvicorn noheat.web:app --port 8092              # the call page
+```
+
+The model is set with `NOHEAT_LLM`:
+
+- `ollama` uses a local `qwen3:4b-instruct`.
+- `none` uses the plain rules only.
+- `claude` uses the Claude API and bills your account. It uses Claude Opus 5.6, which needs 30-day data retention.
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+Repeat the measurements:
+
+```bash
+uv run pytest
+uv run python eval/replay.py naive
+uv run python eval/replay.py hardened                  # clears the ticket tables first
+uv run python eval/run_address.py 2026-01-24
+uv run python eval/run_speech.py small.en
+uv run python eval/live_call.py
+```
+
+## Before anyone could rely on this
+
+- Connect a real phone number. LiveKit can take Twilio calls, but I have only tested it from a browser and a script.
+- Answer in about a second. That needs a faster machine or hosted speech models.
+- Test with new voices, other accents and other languages. It only speaks English today.
+- Add sign-in and rate limits to the call page, and replace the development keys.

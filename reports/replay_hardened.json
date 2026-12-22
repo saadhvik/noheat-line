@@ -9,25 +9,25 @@
  "duplicate_tickets": 0,
  "pages": 942,
  "events_paged_twice": 0,
- "pages_sent_around_n8n": 406,
- "events_retried": 256,
+ "pages_sent_around_n8n": 168,
+ "events_retried": 150,
  "left_undelivered": 0,
  "call_side_errors": 0,
  "wrong_building": 2,
  "address_for_a_person": 57,
  "seconds_to_page": {
-  "p50": 0.5,
-  "p95": 17.0,
-  "max": 19.6
+  "p50": 0.1,
+  "p95": 16.4,
+  "max": 21.0
  },
  "seconds_caller_waits": {
-  "p50": 0.063,
-  "p99": 0.438
+  "p50": 0.016,
+  "p99": 0.062
  },
  "n8n_down_s": [
-  98.8
+  35.4
  ],
- "drain_s": 5,
+ "drain_s": 3,
  "hours": [
   8,
   11

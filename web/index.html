@@ -12,7 +12,7 @@ main{max-width:1040px;margin:auto;padding:40px 20px 60px}
 h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
 h2{font-size:1.05rem;margin:0 0 12px}
 p{margin:0 0 12px;max-width:62ch}.soft{color:var(--soft)}
-button{font:600 1.05rem/1 inherit;font-family:inherit;min-height:52px;padding:0 26px;border:0;border-radius:8px;background:var(--act);color:var(--act-ink);cursor:pointer}
+button{font:600 1.05rem/1 system-ui,sans-serif;min-height:52px;padding:0 26px;border:0;border-radius:8px;background:var(--act);color:var(--act-ink);cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
 .bar{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:24px 0 32px}
 .cols{display:grid;grid-template-columns:3fr 2fr;gap:24px}@media(max-width:760px){.cols{grid-template-columns:1fr}}
@@ -42,7 +42,7 @@ function line(who,text,id){
 }
 async function start(){
   $("go").disabled=true;say("Connecting…");
-  first=true;$("ticket").textContent="Appears here when the call ends.";
+  first=true;$("talk").textContent="Waiting for the agent…";$("ticket").textContent="Appears here when the call ends.";
   try{
     const c=await(await fetch("/call",{method:"POST"})).json();
     room=new Room();
@@ -54,7 +54,11 @@ async function start(){
     });
     await room.connect(c.url,c.token);
     await room.localParticipant.setMicrophoneEnabled(true);
-    say("On the call. Speak normally.");$("go").textContent="Hang up";$("go").disabled=false;
+    $("go").textContent="Hang up";$("go").disabled=false;
+    if(!room.remoteParticipants.size)say("Ringing…");else say("On the call. Speak normally.");
+    room.on(RoomEvent.ParticipantConnected,()=>say("On the call. Speak normally."));
+    const mine=room;setTimeout(()=>{if(room===mine&&!mine.remoteParticipants.size){mine.removeAllListeners();mine.disconnect();room=null;
+      $("go").textContent="Try again";say("Nobody picked up, so nothing was reported. In a real outage call 311, or 911 if you're in danger.")}},25000);
   }catch(e){
     say(e.name==="NotAllowedError"?"The microphone is blocked. Allow it for this page, then try again.":"Could not connect. Check that the agent is running, then try again.");
     const r=room;room=null;r?.removeAllListeners();r?.disconnect();$("go").disabled=false;$("go").textContent="Start the call";

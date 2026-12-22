@@ -1,0 +1,37 @@
+{
+ "clip": "address-and-hot-water",
+ "seconds_to_agent_voice": 10.1,
+ "agent_said": [
+  [
+   9.1,
+   "agent-AJ_xeWWciprEEZN",
+   "Hello, you've reached the building emergency line. I'm an automated assistant. What's going on, and what's the building address?"
+  ],
+  [
+   34.4,
+   "agent-AJ_xeWWciprEEZN",
+   "I"
+  ],
+  [
+   45.5,
+   "agent-AJ_xeWWciprEEZN",
+   "Sorry, is it 000 Wortman Avenue, Brooklyn? Yes or no."
+  ]
+ ],
+ "saved_after_hang_up": [
+  1414,
+  2,
+  {
+   "scope": "building",
+   "partial": true,
+   "problem": "no_hot_water",
+   "indoor_f": null,
+   "vulnerable": null
+  },
+  [
+   "hot water is required all year",
+   "the caller hung up early"
+  ],
+  "000 Wortman Avenue, Brooklyn"
+ ]
+}

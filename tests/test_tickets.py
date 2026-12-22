@@ -182,3 +182,17 @@ def test_one_stuck_ticket_does_not_hold_up_the_rest(pool):
     start = time.monotonic()
     run_worker(pool, one_hangs, all_sent(pool))
     assert sorted(done)[58] < 3.5  # everyone else is out before the stuck one comes back
+
+
+def test_urgent_ticket_is_not_starved_by_a_page_storm(pool):
+    """Found live: 1,349 re-pages kept one urgent ticket waiting for almost four minutes."""
+    order = []
+
+    def note(req):
+        order.append(json.loads(req.content)["level"])
+        return ok(req)
+    call(pool, "waiting", 2, building=1)
+    for i in range(60):
+        call(pool, f"e{i}", 1, building=100 + i)
+    run_worker(pool, note, all_sent(pool), parallel=4)
+    assert order.index(2) < 20 and order[:3].count(1) >= 2  # soon, and emergencies still move
