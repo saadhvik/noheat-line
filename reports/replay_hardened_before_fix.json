@@ -1,0 +1,49 @@
+{
+ "mode": "hardened",
+ "calls": 1397,
+ "emergencies": 1341,
+ "buildings": 971,
+ "calls_with_no_ticket": 0,
+ "emergencies_nobody_was_paged_for": 0,
+ "tickets": 971,
+ "duplicate_tickets": 0,
+ "pages": 942,
+ "events_paged_twice": 0,
+ "pages_sent_around_n8n": 0,
+ "events_retried": 292,
+ "left_undelivered": 0,
+ "call_side_errors": 0,
+ "wrong_building": 2,
+ "address_for_a_person": 57,
+ "seconds_to_page": {
+  "p50": 15.5,
+  "p95": 17.2,
+  "max": 19.6
+ },
+ "seconds_caller_waits": {
+  "p50": 0.062,
+  "p99": 0.187
+ },
+ "n8n_down_s": [
+  80.2
+ ],
+ "drain_s": 114,
+ "hours": [
+  8,
+  11
+ ],
+ "squeezed_into_s": 600.0,
+ "injected": {
+  "crm_error": 0.1,
+  "crm_lost_reply": 0.03,
+  "pager_error": 0.05,
+  "hang_s": 6.0,
+  "crm_down_hours": [
+   8.5,
+   9
+  ],
+  "n8n_killed_at_hour": 10,
+  "calls_sent_twice": 0.05
+ },
+ "note": "Before the fix: senders worked in batches of 16 and waited for the slowest. Its pages_sent_around_n8n count is wrong; most pages took the 15 s backup route."
+}

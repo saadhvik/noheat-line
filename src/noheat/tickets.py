@@ -148,12 +148,14 @@ class Worker:
                 pass
 
     async def _drain(self) -> None:
-        while rows := await asyncio.to_thread(self._db, claim, self.parallel):
-            await asyncio.gather(*(self._deliver(r) for r in rows))
+        """One of `parallel` independent senders. A batch would wait for its slowest ticket."""
+        while not self.stop.is_set() and (rows := await asyncio.to_thread(self._db, claim, 1)):
+            await self._deliver(rows[0])
 
     async def run(self) -> None:
         async with asyncio.TaskGroup() as g:
-            g.create_task(self._every(0.1, self._drain))
+            for _ in range(self.parallel):
+                g.create_task(self._every(0.25, self._drain))
             g.create_task(self._every(min(2.0, self.bypass_after_s / 4), self._bypass))
             g.create_task(self._every(min(10.0, self.escalate_after_s / 4), lambda: asyncio.to_thread(
                 self._db, escalate, self.escalate_after_s)))

@@ -1,6 +1,7 @@
 import asyncio
 import json
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -166,3 +167,18 @@ def test_older_update_goes_out_before_newer(pool):
         assert [r[3]["kind"] for r in first] == ["opened"] and T.claim(c, 9) == []
         T._sent(c, first[0][0], first[0][2])
         assert [r[3]["kind"] for r in T.claim(c, 9)] == ["updated"]
+
+
+def test_one_stuck_ticket_does_not_hold_up_the_rest(pool):
+    done, start = [], time.monotonic()
+
+    async def one_hangs(req):
+        if json.loads(req.content)["incident_id"] == 1:
+            await asyncio.sleep(4)
+        done.append(time.monotonic() - start)
+        return ok(req)
+    for i in range(60):
+        call(pool, f"s{i}", building=100 + i)
+    start = time.monotonic()
+    run_worker(pool, one_hangs, all_sent(pool))
+    assert sorted(done)[58] < 3.5  # everyone else is out before the stuck one comes back

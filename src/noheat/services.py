@@ -38,7 +38,9 @@ def _save(table: str, column: str, key: str | None, body: dict) -> int:
     with app.state.pool.connection() as c:
         if key:  # same key: update the same row instead of adding one
             c.execute("select pg_advisory_xact_lock(hashtextextended(%s, 1))", (key,))
-            row = c.execute(f"update fake.{table} set body=%s where {column}=%s returning id",
+            row = c.execute(f"""update fake.{table} set body=%s::jsonb
+                    || case when body ? 'via' then jsonb_build_object('via', body->'via') else '{{}}' end
+                    where {column}=%s returning id""",
                             (json.dumps(body), key)).fetchone()
             if row:
                 return row[0]
