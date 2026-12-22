@@ -33,6 +33,7 @@ def digits(text: str) -> str:
                 out += str(_TENS.get(w, _ONES.get(w)))
             i += 1
         return out
+    text = re.sub(r"\b(\d)\.(\d\d)\b(?!\s*(?:%|percent|dollars))", r"\1\2", text)  # Whisper hears "7.24" in "seven two four"
     return _RUN.sub(join, text)
 
 

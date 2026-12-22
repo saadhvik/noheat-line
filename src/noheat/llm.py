@@ -66,7 +66,12 @@ class Claude:
 _STREET = (r"(?:street|st|avenue|ave|road|rd|boulevard|blvd|place|pl|drive|dr|court|ct|parkway|pkwy|terrace|lane|ln|"
            r"concourse|broadway|square|plaza)")
 _ADDRESS = re.compile(rf"\b(\d+(?:-\d+)?[a-z]?)\s+((?:[\w'.]+\s+){{0,4}}?{_STREET})\b", re.IGNORECASE)
-_OUT = r"(?:no|not? (?:have|got|had|get|getting)(?: any)?|without(?: any| no)?|don'?t have(?: any)?|haven'?t had(?: any)?|lost(?: the| our| my)?)"
+_OUT = r"(?:no|not? (?:have|got|had|get|getting)(?: any)?|without(?: any| no)?|don'?t have(?: any| the)?|haven'?t had(?: any)?|lost(?: the| our| my)?)"
+
+
+_BOTH = r"(?:heat (?:and|or|nor) (?:no )?hot water|hot water (?:and|or|nor) (?:no )?heat)\b"
+_STOPS = (r"(?:'s| is| has been| went| goes| keeps?| shuts?| would| will| won't| not| be| never| going| cutting| turned| back)*"
+          r" (?:off|out|not working|not on|broken|not be turned (?:back )?on|not come (?:back )?on)\b")
 
 
 def rules(question: str, text: str) -> dict:
@@ -78,15 +83,17 @@ def rules(question: str, text: str) -> dict:
     out["borough"] = borough_in(text)
     if m := re.search(r"\b(?:apartment|apt\.?|unit)\s*(?:number\s*)?#?([0-9]*[a-z]?[0-9]*)\b", low):
         out["apartment"] = m[1].upper() or None
-    both = re.search(rf"\b{_OUT} (?:heat (?:and|or|nor) (?:no )?hot water|hot water (?:and|or|nor) (?:no )?heat)\b", low)
-    heat = re.search(rf"\b{_OUT} heat\b|\bheat(?:'s| is| has been| went)? (?:off|out|not (?:working|on)|broken)\b|\bradiators? (?:is|are) cold\b", low)
-    water = re.search(rf"\b{_OUT} hot water\b|\bhot water(?:'s| is| has been| went)? (?:off|out|not (?:working|on)|broken)\b", low)
+    both = re.search(rf"\b{_OUT} (?:\w+ )?{_BOTH}", low)
+    heat = re.search(rf"\b{_OUT} (?:\w+ )?heat\b|\binadequate heat\b|\bheat{_STOPS}|\bradiators? (?:is|are) cold\b", low)
+    water = re.search(rf"\b{_OUT} (?:\w+ )?hot water\b|\bhot water{_STOPS}|\bcomplain\w* about the (?:water, the )?hot water\b"
+                      r"|\b(?:shower|bathe|bath|wash)\w* (?:in|with) cold water\b", low)
     out["problem"] = "both" if both or (heat and water) else "no_heat" if heat else "no_hot_water" if water else None
     if re.search(r"\b(whole|entire) building\b|\bneighbou?rs?\b|\beveryone\b|\beverybody\b", low):
         out["scope"] = "building"
     elif re.search(r"\b(just|only) (me|my|mine|us|our|this)\b", low):
         out["scope"] = "apartment"
-    if re.search(r"\b(baby|babies|infant|newborn|toddler|elderly|pregnant|disabled|oxygen|asthma)\b", low):
+    if re.search(r"\b(baby|babies|infants?|newborn|toddlers?|elderly|seniors?|pregnant|disabled|disability|wheelchair|paraplegic|oxygen|asthma|"
+                 r"cancer|dialysis|surgery|sick|patient|grandmother|grandfather)\b", low):
         out["vulnerable"] = True
     if m := re.search(r"\b(\d{2})\s*(?:degrees|f\b|fahrenheit)", low):
         out["indoor_f"] = float(m[1])
@@ -103,7 +110,7 @@ def grounded(facts: dict, text: str, question: str = "") -> dict:
         raise TypeError("model did not return an object")
     digits = re.sub(r"\D", "", text)
     low = text.lower()
-    out = {k: facts.get(k) for k in SCHEMA["properties"]}
+    out = {k: None if facts.get(k) == "" else facts.get(k) for k in SCHEMA["properties"]}
     for k in ("house", "apartment", "indoor_f"):
         v = out[k]
         n = re.sub(r"\D", "", f"{v:g}" if isinstance(v, float) else str(v or ""))
@@ -115,6 +122,8 @@ def grounded(facts: dict, text: str, question: str = "") -> dict:
                                  if not re.fullmatch(_STREET, w)):
         out["street"] = None
     out["borough"] = borough_in(text)  # exact words only
+    if not re.search(r"right\?|yes or no|medical", question.lower()):
+        out["yes"] = None  # nobody asked a yes/no question, so there is no answer to record
     if out["problem"] not in PROBLEMS or not re.search(r"heat|hot|water|cold|freez|boiler|radiator|both", low):
         out["problem"] = None
     if out["vulnerable"] is False and "medical" not in question:

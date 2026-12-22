@@ -1,0 +1,269 @@
+{
+ "whisper": "base.en",
+ "clips": 11,
+ "stt_ms": [
+  4359,
+  3422,
+  4688,
+  2782,
+  48941,
+  2130,
+  2678,
+  1776,
+  29718,
+  1819,
+  36820
+ ],
+ "stt_ms_per_audio_s": [
+  198,
+  348,
+  554,
+  511,
+  6574,
+  558,
+  116,
+  404,
+  1795,
+  141,
+  2202
+ ],
+ "runs": {
+  "rules": {
+   "facts_right": 8,
+   "facts": 19,
+   "clips_all_right": 3,
+   "median_model_ms": 0,
+   "median_ms": 0,
+   "errors": [],
+   "rows": [
+    {
+     "id": "address-and-hot-water",
+     "ok": {
+      "problem": false,
+      "scope": true,
+      "house": false,
+      "street": false,
+      "vulnerable": true
+     },
+     "got": {
+      "scope": "building"
+     }
+    },
+    {
+     "id": "after-surgery",
+     "ok": {
+      "problem": true,
+      "vulnerable": false
+     },
+     "got": {
+      "problem": "no_hot_water"
+     }
+    },
+    {
+     "id": "not-dependable",
+     "ok": {
+      "problem": false
+     },
+     "got": {}
+    },
+    {
+     "id": "too-hot-when-on",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "cold-bath",
+     "ok": {
+      "problem": false
+     },
+     "got": {}
+    },
+    {
+     "id": "three-days-without-it",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "weekend-cancer-patient",
+     "ok": {
+      "problem": true,
+      "vulnerable": false
+     },
+     "got": {
+      "problem": "no_heat"
+     }
+    },
+    {
+     "id": "not-no-heat",
+     "ok": {
+      "problem": true
+     },
+     "got": {}
+    },
+    {
+     "id": "goes-off-saturdays",
+     "ok": {
+      "problem": false
+     },
+     "got": {}
+    },
+    {
+     "id": "seniors-not-turned-on",
+     "ok": {
+      "problem": false,
+      "vulnerable": false
+     },
+     "got": {}
+    },
+    {
+     "id": "inadequate-and-co",
+     "ok": {
+      "problem": false,
+      "hazard": true
+     },
+     "got": {
+      "problem": "no_hot_water"
+     }
+    }
+   ]
+  },
+  "qwen3:4b": {
+   "facts_right": 11,
+   "facts": 19,
+   "clips_all_right": 5,
+   "median_model_ms": 3270,
+   "median_ms": 24692,
+   "errors": [],
+   "rows": [
+    {
+     "id": "address-and-hot-water",
+     "ok": {
+      "problem": false,
+      "scope": true,
+      "house": false,
+      "street": false,
+      "vulnerable": true
+     },
+     "got": {
+      "house": "0.00",
+      "street": "Wartman",
+      "scope": "building",
+      "yes": false
+     }
+    },
+    {
+     "id": "after-surgery",
+     "ok": {
+      "problem": true,
+      "vulnerable": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "vulnerable": true,
+      "yes": false
+     }
+    },
+    {
+     "id": "not-dependable",
+     "ok": {
+      "problem": false
+     },
+     "got": {
+      "house": "",
+      "street": "",
+      "yes": false
+     }
+    },
+    {
+     "id": "too-hot-when-on",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "house": "",
+      "street": "",
+      "yes": false
+     }
+    },
+    {
+     "id": "cold-bath",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "scope": "apartment",
+      "yes": false
+     }
+    },
+    {
+     "id": "three-days-without-it",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "yes": false
+     }
+    },
+    {
+     "id": "weekend-cancer-patient",
+     "ok": {
+      "problem": true,
+      "vulnerable": false
+     },
+     "got": {
+      "problem": "no_heat",
+      "yes": false
+     }
+    },
+    {
+     "id": "not-no-heat",
+     "ok": {
+      "problem": true
+     },
+     "got": {
+      "house": "",
+      "street": "",
+      "yes": false
+     }
+    },
+    {
+     "id": "goes-off-saturdays",
+     "ok": {
+      "problem": false
+     },
+     "got": {
+      "yes": false
+     }
+    },
+    {
+     "id": "seniors-not-turned-on",
+     "ok": {
+      "problem": false,
+      "vulnerable": true
+     },
+     "got": {
+      "street": "Garden Sioux",
+      "vulnerable": true,
+      "yes": false
+     }
+    },
+    {
+     "id": "inadequate-and-co",
+     "ok": {
+      "problem": false,
+      "hazard": true
+     },
+     "got": {
+      "problem": "no_hot_water",
+      "yes": false
+     }
+    }
+   ]
+  }
+ }
+}

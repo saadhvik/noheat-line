@@ -135,7 +135,25 @@ def test_silence_about_a_baby_is_not_a_no():
 
 @pytest.mark.parametrize("said,want", [
     ("I'm at seven, two, four Wortman", "I'm at 724 Wortman"), ("nine fifty three Aldus", "953 Aldus"),
-    ("two of us", "two of us"), ("one oh five Main", "105 Main"), ("twenty twenty Broadway", "2020 Broadway")])
+    ("two of us", "two of us"), ("a tenant at 7.24, Wortman", "a tenant at 724, Wortman"), ("55.5 degrees", "55.5 degrees"), ("one oh five Main", "105 Main"), ("twenty twenty Broadway", "2020 Broadway")])
 def test_spoken_house_numbers(said, want):
     from noheat.speech import digits
     assert digits(said) == want
+
+
+@pytest.mark.parametrize("said,problem", [
+    ("the heat goes off every Saturday", "no_heat"), ("the heat would not be turned back on", "no_heat"),
+    ("the hot water keeps shutting off, the hot water shuts off", "no_hot_water"), ("he has to bathe in cold water", "no_hot_water"),
+    ("we still don't have the dependable heat and hot water", "both"), ("we get too much heat", None),
+    ("when they put it on it's so hot", None), ("the heat is fine", None)])
+def test_how_people_really_say_it(said, problem):
+    assert llm.rules("", said)["problem"] == problem
+
+
+@pytest.mark.parametrize("said", ["I am a cancer patient, sir", "I had surgery on Saturday", "we have seniors here"])
+def test_people_do_not_say_vulnerable(said):
+    assert llm.rules("", said)["vulnerable"] is True
+
+
+def test_a_no_nobody_said_is_dropped():
+    assert llm.grounded({"yes": False}, "it's freezing", D.GREETING)["yes"] is None
