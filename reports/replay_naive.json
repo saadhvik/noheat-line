@@ -3,29 +3,29 @@
  "calls": 1397,
  "emergencies": 1341,
  "buildings": 971,
- "calls_with_no_ticket": 510,
- "emergencies_nobody_was_paged_for": 565,
- "tickets": 919,
- "duplicate_tickets": 32,
- "pages": 804,
- "events_paged_twice": 28,
+ "calls_with_no_ticket": 384,
+ "emergencies_nobody_was_paged_for": 440,
+ "tickets": 1054,
+ "duplicate_tickets": 41,
+ "pages": 933,
+ "events_paged_twice": 32,
  "pages_sent_around_n8n": 0,
  "events_retried": 0,
  "left_undelivered": 0,
- "call_side_errors": 242,
+ "call_side_errors": 67,
  "wrong_building": 0,
  "address_for_a_person": 0,
  "seconds_to_page": {
-  "p50": 0.3,
-  "p95": 4.2,
-  "max": 9.3
+  "p50": 0.0,
+  "p95": 0.1,
+  "max": 1.2
  },
  "seconds_caller_waits": {
-  "p50": 0.125,
-  "p99": 5.235
+  "p50": 0.031,
+  "p99": 0.296
  },
  "n8n_down_s": [
-  99.2
+  27.5
  ],
  "drain_s": 15,
  "hours": [

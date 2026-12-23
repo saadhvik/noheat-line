@@ -23,15 +23,25 @@ No names or audio are stored in this repo, only links to the public hearings and
 
 | | Simple n8n workflow | This project |
 |---|---|---|
-| Calls that never got a ticket | 510 | 0 |
-| Emergencies nobody was paged for | 565 of 1,341 | 0 |
-| Duplicate tickets | 32 | 0 |
-| Wait from call to page, typical / 95th percentile / worst | 0.3 / 4.2 / 9.3 s, counting only pages that were sent | 0.1 / 16.4 / 21.0 s, counting every emergency |
+| Calls that never got a ticket | 384 | 0 |
+| Emergencies nobody was paged for | 440 of 1,341 | 0 |
+| Duplicate tickets | 41 | 0 |
+| Wait from call to page, typical / 95th percentile / worst | 0.0 / 0.1 / 1.2 s, counting only pages that were sent | 0.1 / 16.2 / 18.0 s, counting every emergency |
 | Calls sent to the wrong building | not checked | 2 |
 
-168 of the 942 pages went out through the backup route that skips n8n.
+162 of the 942 pages went out through the backup route that skips n8n. It waits 15 seconds before stepping in, which is why the slowest pages take about 16.
 
-The two runs were not identical. n8n took 99 seconds to come back in the simple run and 35 in this one, so do not compare the page times closely. An earlier run of this project had a 99 second outage: it also lost, missed and duplicated nothing, with page waits of 5.5 / 17.1 / 19.6 s.
+n8n was down for 27.5 seconds in the simple run and 27.6 in this one. Earlier runs on a busy laptop made the simple workflow look worse (479 to 510 calls lost), partly because of my own setup and partly because n8n was slower to restart, so I fixed the setup and ran both again. [What broke](docs/what-broke.md), item 13, has the details.
+
+**One failure at a time.** The busiest hour (490 calls, 468 emergencies) replayed in 3.5 minutes, once for each outage.
+
+| Calls with no ticket / emergencies nobody was paged for | Simple n8n workflow | This project |
+|---|---|---|
+| Nothing breaks | 0 / 0 | 0 / 0 |
+| Ticket system down for 70 seconds | 169 / 160 | 0 / 0 |
+| n8n killed and restarted (down 96 and 99 seconds) | 216 / 205 | 0 / 0 |
+
+`eval/quiet.py` starts each run only when the laptop is idle and repeats it if another program interrupts. It decides on processor load alone, never on the result. Two of the four outage recordings had to be repeated once.
 
 **Addresses.** Tuned on February 8, then scored once on January 24, which I had not looked at.
 
@@ -46,6 +56,14 @@ The two runs were not identical. n8n took 99 seconds to come back in the simple 
 **Live call.** One tenant's recording was played into a live LiveKit call. The agent found the right building, and when the caller hung up mid-call it still saved an urgent ticket with the right address. It took 10 to 20 seconds to answer, on a busy laptop with no graphics card and the smaller `base.en` speech model. That is far too slow for a real line.
 
 **Not measured:** Claude. The code path exists and is tested with fake replies, but it has never called the real API, so there is no accuracy or cost per call to report.
+
+## The website
+
+`site/` is a Next.js site that shows the storm on a map, replays the outage runs above, and has tools people can use: a building list that checks itself again on each visit, a heat log, a building's two year history, and a storm file for testing other phone agents. It reads the city's records live and needs no keys.
+
+```bash
+cd site && npm ci && npm run dev
+```
 
 ## How it works
 
@@ -67,7 +85,7 @@ flowchart LR
 - **Repeats are safe.** Every message carries a key, so a retry never makes a second ticket or a second page.
 - **Hanging up early still counts.** Whatever was said is saved and marked for a person to check.
 
-[What broke](docs/what-broke.md) lists the 12 things that went wrong while building this, and what is still wrong.
+[What broke](docs/what-broke.md) lists the 13 things that went wrong while building this, and what is still wrong.
 
 ## Run it
 
@@ -88,10 +106,9 @@ for id in noheatErrors0001 noheatHardened01 noheatNaive00001; do docker compose 
 docker compose restart n8n
 ```
 
-Start these in four terminals, then open http://localhost:8092 and allow the microphone:
+`docker compose` also starts the stand-in ticket system and pager. Start these in three terminals, then open http://localhost:8092 and allow the microphone:
 
 ```bash
-uv run uvicorn noheat.services:app --port 8091         # stand-in ticket system and pager
 uv run python -m noheat.tickets                        # sends tickets
 uv run python -m noheat.voice dev                      # the agent
 uv run uvicorn noheat.web:app --port 8092              # the call page
@@ -113,6 +130,7 @@ Repeat the measurements:
 uv run pytest
 uv run python eval/replay.py naive
 uv run python eval/replay.py hardened                  # clears the ticket tables first
+uv run python eval/quiet.py                            # all outage runs and replays, only while the computer is idle
 uv run python eval/run_address.py 2026-01-24
 uv run python eval/run_speech.py small.en
 uv run python eval/live_call.py

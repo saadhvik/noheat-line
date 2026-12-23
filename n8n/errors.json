@@ -28,7 +28,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8091/alerts",
+        "url": "http://services:8091/alerts",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({workflow:$json.workflow?.name, node:$json.execution?.lastNodeExecuted, message:$json.execution?.error?.message, url:$json.execution?.url}) }}",

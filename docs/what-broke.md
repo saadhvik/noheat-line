@@ -79,6 +79,16 @@ The leftover data was my mistake, but a real storm could do the same. A test sho
 
 **Lesson:** "no errors" and "working" are different things. Look at what is in the queue before blaming the worker.
 
+## 13. My setup was breaking the simple version for it
+
+With nothing switched off, the simple workflow still lost calls: 4 of 490, and 8 emergencies with no page. That made no sense, so I did not publish it.
+
+The stand-in ticket system ran on Windows while n8n ran in Docker. Calling it directly, 0 of 1,328 requests timed out. Through the link between Docker and Windows, 44 of 1,346 did. The simple workflow has no retries, so every one of those was a lost call that I had caused. Other programs using the processor made it worse.
+
+I moved the stand-ins into Docker next to n8n, and made each run wait until the laptop is idle. With nothing broken, both versions now handle all 490 calls. In the full storm the simple workflow now loses 384 calls instead of 510. Part of that is this fix, and part is that n8n was down for 27 seconds instead of 99.
+
+**Lesson:** test the comparison with nothing broken first. If the weaker side already fails, the test is what is broken.
+
 ## Still wrong
 
 - Speech-to-text writes "Wartman" for Wortman. The address matcher recovered this one. It will not recover every misheard street.

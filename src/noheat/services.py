@@ -1,7 +1,7 @@
 """Local stand-ins for a CRM and a pager, with faults that can be switched on.
 
 They behave the way real ones fail: errors, slow replies, and the nasty case where the CRM saves the ticket
-but the reply never arrives.  uvicorn noheat.services:app --port 8091
+but the reply never arrives.  Runs beside n8n in Docker: docker compose up -d services
 """
 import asyncio
 import json

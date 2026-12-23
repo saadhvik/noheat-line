@@ -121,7 +121,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8091/pages",
+        "url": "http://services:8091/pages",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Webhook').item.json.body) }}",
@@ -188,7 +188,7 @@
       ],
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8091/crm/tickets",
+        "url": "http://services:8091/crm/tickets",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify($('Webhook').item.json.body) }}",

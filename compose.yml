@@ -17,6 +17,12 @@ services:
       GENERIC_TIMEZONE: America/New_York
     ports: ["127.0.0.1:5678:5678"]
     volumes: ["n8n:/home/node/.n8n", "./n8n:/workflows:ro"]
+  services:
+    build: {context: docker, dockerfile: services.Dockerfile}
+    environment: {DATABASE_URL: "postgresql://noheat:noheat@postgres:5432/noheat"}
+    ports: ["127.0.0.1:8091:8091"]
+    volumes: ["./src:/app/src:ro"]
+    depends_on: {postgres: {condition: service_healthy}}
   livekit:
     image: livekit/livekit-server:latest
     command: --dev --bind 0.0.0.0 --node-ip 127.0.0.1
