@@ -184,7 +184,7 @@ def test_model_is_skipped_when_the_rules_have_the_answer():
 
 
 def test_talking_over_the_read_back_keeps_the_address(call):
-    """The words are from a live call that played a real tenant's recording."""
+    """The words are from a live call that played a real tenant's recording, with the house number changed."""
     assert call.hear("So I'm a tenant at 724, Wartman.").text == "I have 724 Wortman Avenue, Brooklyn. Is that right?"
     call.extract = lambda q, t: llm.rules(q, t) | {"house": "724"}
     r = call.hear("everyone in 724 building has been complaining about the water, the hot water")

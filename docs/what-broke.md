@@ -1,6 +1,6 @@
 # What broke
 
-Every item here happened while building this. Numbers come from the files in `reports/`.
+Every item here happened while building this. Numbers come from the files in `reports/`. House number 000 is a tenant's real number, hidden.
 
 ## 1. The reliable version looked perfect and was not
 

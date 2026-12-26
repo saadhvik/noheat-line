@@ -1,5 +1,5 @@
 {
- "note": "Real tenants speaking at public NYC Council hearings (citymeetings.nyc). Times are seconds into the video. Expected values were labelled by hand from the published transcript. null means the caller did not say it.",
+ "note": "Real tenants speaking at public NYC Council hearings (citymeetings.nyc). Times are seconds into the video. Expected values were labelled by hand from the published transcript. null means the caller did not say it. House 000 is a hidden house number, so that one fact cannot score without the private label.",
  "cases": [
   {
    "id": "address-and-hot-water",

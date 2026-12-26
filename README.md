@@ -17,7 +17,7 @@ Built with LiveKit, n8n, Claude or a local model, Python and Postgres.
 | 11 clips of real tenants speaking at public City Council hearings | They were speaking at a hearing, not to this agent. |
 | | There are no customers. The outages are ones I caused on purpose. |
 
-No names or audio are stored in this repo, only links to the public hearings and labels.
+No names or audio are stored in this repo, only links to the public hearings and labels. One tenant said their house number, so it appears as 000 here and the tests use a different building.
 
 ## Results
 

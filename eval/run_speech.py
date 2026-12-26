@@ -63,6 +63,10 @@ def grade(expect: dict, got: dict, text: str) -> dict:
 
 def main() -> None:
     cases = json.loads(Path("eval/real_speech.json").read_text())["cases"]
+    hidden = Path("data/private/labels.json")  # one tenant's house number; the published label is 000
+    for c in cases:
+        if hidden.exists():
+            c["expect"] |= json.loads(hidden.read_text()).get(c["id"], {})
     with ThreadPoolExecutor(4) as ex:
         clips = list(ex.map(audio, cases))
     ear = Whisper(sys.argv[1])
